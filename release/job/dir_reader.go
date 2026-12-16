@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	bosherr "github.com/cloudfoundry/bosh-utils/errors"
@@ -37,6 +38,10 @@ func (r DirReaderImpl) Read(path string) (*Job, error) {
 
 	job := NewJob(resource.NewResource(manifest.Name, fp, archive))
 	job.PackageNames = manifest.Packages
+	job.SchemaVersion = manifest.SchemaVersion
+	job.HasSchemaVersion = manifest.HasSchemaVersion
+	job.Supervisor = manifest.Supervisor
+	job.StartsAfter = manifest.StartsAfter
 	// Does not read all manifest values...
 
 	return job, nil
@@ -58,6 +63,9 @@ func (r DirReaderImpl) collectFiles(path string) (boshjobman.Manifest, []resourc
 	if jobDirName != manifest.Name {
 		errorMsg := fmt.Sprintf("Job directory '%s' does not match job name '%s' in spec", jobDirName, manifest.Name)
 		return boshjobman.Manifest{}, nil, errors.New(errorMsg)
+	}
+	if err := validateSupervisor(path, manifest, r.fs); err != nil {
+		return boshjobman.Manifest{}, nil, err
 	}
 
 	// Note that job's spec file is included (unlike for a package)
@@ -84,4 +92,29 @@ func (r DirReaderImpl) collectFiles(path string) (boshjobman.Manifest, []resourc
 	}
 
 	return manifest, files, nil
+}
+
+func validateSupervisor(path string, manifest boshjobman.Manifest, fs boshsys.FileSystem) error {
+	major, _ := strconv.Atoi(strings.Split(manifest.SchemaVersion, ".")[0])
+	if (major < 2 || manifest.Supervisor == "monit") && !fs.FileExists(filepath.Join(path, "monit")) {
+		return fmt.Errorf("Job '%s' is missing monit file for supervisor: %s", manifest.Name, manifest.Supervisor)
+	}
+	if manifest.Supervisor == "bpm" {
+		var hasBPMConfig, hasRunTemplate bool
+		for _, destination := range manifest.Templates {
+			if destination == "config/bpm.yml" {
+				hasBPMConfig = true
+			}
+			if destination == "bin/run" {
+				hasRunTemplate = true
+			}
+		}
+		if !hasBPMConfig {
+			return fmt.Errorf("Job '%s' with supervisor: bpm requires a template mapping to config/bpm.yml", manifest.Name)
+		}
+		if hasRunTemplate {
+			return fmt.Errorf("Job '%s' with supervisor: bpm cannot have a bin/run template", manifest.Name)
+		}
+	}
+	return nil
 }

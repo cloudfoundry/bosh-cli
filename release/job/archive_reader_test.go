@@ -44,6 +44,8 @@ var _ = Describe("ArchiveReaderImpl", func() {
 		It("returns a job with the details from the manifest", func() {
 			err := fs.WriteFileString("/extracted/job/job.MF", `---
 name: name
+schema_version: "2.0"
+supervisor: none
 templates: {src: dst}
 packages: [pkg]
 properties:
@@ -62,6 +64,9 @@ properties:
 			Expect(job.ArchiveDigest()).To(Equal("archive-sha1"))
 
 			Expect(job.Templates).To(Equal(map[string]string{"src": "dst"}))
+			Expect(job.SchemaVersion).To(Equal("2.0"))
+			Expect(job.HasSchemaVersion).To(BeTrue())
+			Expect(job.Supervisor).To(Equal("none"))
 			Expect(job.PackageNames).To(Equal([]string{"pkg"}))
 			Expect(job.Properties).To(Equal(map[string]PropertyDefinition{
 				"prop": {
@@ -86,6 +91,17 @@ properties:
 			Expect(err.Error()).To(ContainSubstring("Unmarshalling job spec"))
 		})
 
+		It("validates bpm template requirements when reading an archive", func() {
+			Expect(fs.WriteFileString("/extracted/job/job.MF", `name: name
+schema_version: "2.0"
+supervisor: bpm
+`)).To(Succeed())
+
+			_, err := reader.Read(ref, "archive-path")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("requires a template mapping to config/bpm.yml"))
+		})
+
 		It("returns error when the job archive is not a valid tar", func() {
 			compressor.DecompressFileToDirErr = errors.New("fake-err")
 
@@ -95,7 +111,7 @@ properties:
 		})
 
 		It("returns a job that can be cleaned up", func() {
-			err := fs.WriteFileString("/extracted/job/job.MF", "")
+			err := fs.WriteFileString("/extracted/job/job.MF", "name: name\nschema_version: \"2.0\"\nsupervisor: none\n")
 			Expect(err).ToNot(HaveOccurred())
 			err = fs.MkdirAll("/extracted/job", os.ModeDir)
 			Expect(err).ToNot(HaveOccurred())
@@ -108,7 +124,7 @@ properties:
 		})
 
 		It("returns error when cleaning up fails", func() {
-			err := fs.WriteFileString("/extracted/job/job.MF", "")
+			err := fs.WriteFileString("/extracted/job/job.MF", "name: name\nschema_version: \"2.0\"\nsupervisor: none\n")
 			Expect(err).ToNot(HaveOccurred())
 			fs.RemoveAllStub = func(_ string) error { return errors.New("fake-err") }
 
