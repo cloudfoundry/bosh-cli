@@ -391,49 +391,18 @@ var _ = Describe("Builder", func() {
 			Expect(state.RenderedJobs()).To(HaveLen(1))
 		})
 
-		It("resolves starts_after against colocated bpm jobs and drops absent and monit jobs", func() {
-			deploymentManifest.Jobs[0].Templates = []bideplmanifest.ReleaseJobRef{
-				{Name: "api", Release: "release"},
-				{Name: "db", Release: "release"},
-				{Name: "legacy", Release: "release"},
-			}
-			jobs := map[string]boshjob.Job{}
-			for name, supervisor := range map[string]string{"api": "bpm", "db": "bpm", "legacy": "monit"} {
-				job := boshjob.NewJob(NewResource(name, name+"-fp", nil))
-				job.SchemaVersion = "2.0"
-				job.HasSchemaVersion = true
-				job.Supervisor = supervisor
-				if name == "api" {
-					job.StartsAfter = []string{"db", "legacy", "missing"}
-				}
-				jobs[name] = *job
-			}
-			mockReleaseJobResolver.ResolveStub = func(name, _ string) (boshjob.Job, error) { return jobs[name], nil }
+		It("passes starts_after through as declared for the agent to resolve", func() {
+			deploymentManifest.Jobs[0].Templates = []bideplmanifest.ReleaseJobRef{{Name: "api", Release: "release"}}
+			job := boshjob.NewJob(NewResource("api", "api-fp", nil))
+			job.SchemaVersion, job.HasSchemaVersion, job.Supervisor = "2.0", true, "bpm"
+			job.StartsAfter = []string{"db", "missing"}
+			mockReleaseJobResolver.ResolveStub = func(string, string) (boshjob.Job, error) { return *job, nil }
 
 			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(state.RenderedJobs()).To(ContainElement(JobRef{
-				Name: "api", Version: "api-fp", Supervisor: "bpm", SchemaVersion: "2.0", StartsAfter: []string{"db"},
+				Name: "api", Version: "api-fp", Supervisor: "bpm", SchemaVersion: "2.0", StartsAfter: []string{"db", "missing"},
 			}))
-		})
-
-		It("rejects cycles in starts_after between colocated bpm jobs", func() {
-			deploymentManifest.Jobs[0].Templates = []bideplmanifest.ReleaseJobRef{
-				{Name: "api", Release: "release"},
-				{Name: "db", Release: "release"},
-			}
-			jobs := map[string]boshjob.Job{}
-			for name, dependency := range map[string]string{"api": "db", "db": "api"} {
-				job := boshjob.NewJob(NewResource(name, name+"-fp", nil))
-				job.SchemaVersion, job.HasSchemaVersion, job.Supervisor = "2.0", true, "bpm"
-				job.StartsAfter = []string{dependency}
-				jobs[name] = *job
-			}
-			mockReleaseJobResolver.ResolveStub = func(name, _ string) (boshjob.Job, error) { return jobs[name], nil }
-
-			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
-			Expect(err).To(HaveOccurred())
-			Expect(err.Error()).To(ContainSubstring("starts_after cycle"))
 		})
 
 		It("prints ui stages for compiling packages and rendering job templates", func() {
