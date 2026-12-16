@@ -74,6 +74,10 @@ func (b *builder) Build(jobName string, instanceID int, deploymentManifest bidep
 	if err != nil {
 		return nil, bosherr.WrapErrorf(err, "Resolving jobs for instance '%s/%d'", jobName, instanceID)
 	}
+	startsAfter, err := resolveStartsAfter(releaseJobs)
+	if err != nil {
+		return nil, err
+	}
 
 	releaseJobProperties := make(map[string]*biproperty.Map)
 	for _, releaseJob := range deploymentJob.Templates {
@@ -112,10 +116,16 @@ func (b *builder) Build(jobName string, instanceID int, deploymentManifest bidep
 	renderedJobRefs := make([]JobRef, len(releaseJobs))
 
 	for i, releaseJob := range releaseJobs {
-		renderedJobRefs[i] = JobRef{
+		jobRef := JobRef{
 			Name:    releaseJob.Name(),
 			Version: releaseJob.Fingerprint(),
 		}
+		if releaseJob.HasSchemaVersion {
+			jobRef.Supervisor = releaseJob.Supervisor
+			jobRef.SchemaVersion = releaseJob.SchemaVersion
+			jobRef.StartsAfter = startsAfter[releaseJob.Name()]
+		}
+		renderedJobRefs[i] = jobRef
 	}
 
 	renderedJobListArchiveBlobRef := BlobRef{
@@ -132,6 +142,54 @@ func (b *builder) Build(jobName string, instanceID int, deploymentManifest bidep
 		renderedJobs:           renderedJobRefs,
 		renderedJobListArchive: renderedJobListArchiveBlobRef,
 	}, nil
+}
+
+func resolveStartsAfter(releaseJobs []bireljob.Job) (map[string][]string, error) {
+	jobsByName := make(map[string]bireljob.Job, len(releaseJobs))
+	for _, job := range releaseJobs {
+		jobsByName[job.Name()] = job
+	}
+
+	resolved := make(map[string][]string, len(releaseJobs))
+	for _, job := range releaseJobs {
+		if !job.HasSchemaVersion || job.Supervisor != "bpm" {
+			continue
+		}
+		for _, dependencyName := range job.StartsAfter {
+			dependency, found := jobsByName[dependencyName]
+			if !found || dependency.Supervisor == "monit" {
+				continue
+			}
+			resolved[job.Name()] = append(resolved[job.Name()], dependencyName)
+		}
+	}
+
+	visiting := map[string]bool{}
+	visited := map[string]bool{}
+	var visit func(string) error
+	visit = func(name string) error {
+		if visiting[name] {
+			return bosherr.Errorf("Found starts_after cycle involving job '%s'", name)
+		}
+		if visited[name] {
+			return nil
+		}
+		visiting[name] = true
+		for _, dependency := range resolved[name] {
+			if err := visit(dependency); err != nil {
+				return err
+			}
+		}
+		delete(visiting, name)
+		visited[name] = true
+		return nil
+	}
+	for name := range resolved {
+		if err := visit(name); err != nil {
+			return nil, err
+		}
+	}
+	return resolved, nil
 }
 
 func (b *builder) BuildInitialState(jobName string, instanceID int, deploymentManifest bideplmanifest.Manifest) (State, error) {

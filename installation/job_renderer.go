@@ -25,10 +25,13 @@ type jobRenderer struct {
 }
 
 type RenderedJobRef struct {
-	Name        string
-	Version     string
-	BlobstoreID string
-	SHA1        string
+	Name          string
+	Version       string
+	BlobstoreID   string
+	SHA1          string
+	SchemaVersion string
+	Supervisor    string
+	StartsAfter   []string
 }
 
 func NewRenderedJobRef(name, version, blobstoreID, sha1 string) RenderedJobRef {
@@ -116,10 +119,16 @@ func (b *jobRenderer) compressAndUpload(renderedJob bitemplate.RenderedJob) (Ren
 
 	releaseJob := renderedJob.Job()
 
-	return RenderedJobRef{
+	ref := RenderedJobRef{
 		Name:        releaseJob.Name(),
 		Version:     releaseJob.Fingerprint(),
 		BlobstoreID: blobID,
 		SHA1:        digest.String(),
-	}, nil
+	}
+	if releaseJob.HasSchemaVersion {
+		ref.SchemaVersion = releaseJob.SchemaVersion
+		ref.Supervisor = releaseJob.Supervisor
+		ref.StartsAfter = releaseJob.StartsAfter
+	}
+	return ref, nil
 }
