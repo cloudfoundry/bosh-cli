@@ -69,6 +69,7 @@ var _ = Describe("JobRenderer", func() {
 			context,
 			nil,
 		)
+		_ = fs.WriteFileString(filepath.Join(srcPath, "monit"), "monit-content")
 
 		_ = fakeERBRenderer.SetRenderBehavior( //nolint:errcheck
 			filepath.Join(srcPath, "monit"),
@@ -102,6 +103,16 @@ var _ = Describe("JobRenderer", func() {
 					Context: context,
 				},
 			}))
+		})
+
+		It("renders jobs without a monit file", func() {
+			Expect(fs.RemoveAll(filepath.Join(srcPath, "monit"))).To(Succeed())
+
+			renderedjob, err := jobRenderer.Render(*job, &releaseJobProperties, jobProperties, globalProperties, "fake-deployment-name", "1.2.3.4")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(fakeERBRenderer.RenderInputs).To(HaveLen(1))
+			Expect(fakeERBRenderer.RenderInputs[0].DstPath).To(Equal(filepath.Join(renderedjob.Path(), "config/director.yml")))
+			Expect(fs.FileExists(filepath.Join(renderedjob.Path(), "monit"))).To(BeFalse())
 		})
 
 		It("returns error if a template dst path is not local", func() {
