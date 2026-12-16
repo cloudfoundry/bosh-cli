@@ -155,15 +155,17 @@ templates: {bpm.yml.erb: config/bpm.yml, run.erb: bin/run}
 			Expect(err.Error()).To(ContainSubstring("bin/run"))
 		})
 
-		It("requires monit for v1 jobs", func() {
+		It("tolerates a missing monit file for v1 jobs, as before", func() {
 			Expect(fs.WriteFileString("/my-job/spec", "name: my-job\n")).To(Succeed())
-			_, err := reader.Read("/my-job")
-			Expect(err).To(HaveOccurred())
-			Expect(err.Error()).To(ContainSubstring("missing monit"))
+			archive.FingerprintReturns("fp", nil)
+			job, err := reader.Read("/my-job")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(job.Supervisor).To(Equal("monit"))
+			Expect(job.HasSchemaVersion).To(BeFalse())
 		})
 
-		It("keeps the v1 monit requirement when a supervisor is explicitly set", func() {
-			Expect(fs.WriteFileString("/my-job/spec", "name: my-job\nsupervisor: none\n")).To(Succeed())
+		It("requires monit for v2 jobs with supervisor: monit", func() {
+			Expect(fs.WriteFileString("/my-job/spec", "name: my-job\nschema_version: \"2.0\"\nsupervisor: monit\n")).To(Succeed())
 			_, err := reader.Read("/my-job")
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring("missing monit"))

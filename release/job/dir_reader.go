@@ -95,8 +95,9 @@ func (r DirReaderImpl) collectFiles(path string) (boshjobman.Manifest, []resourc
 }
 
 func validateSupervisor(path string, manifest boshjobman.Manifest, fs boshsys.FileSystem) error {
+	// v1 jobs keep today's CLI behavior (a missing monit file is tolerated; the Director rejects it).
 	major, _ := strconv.Atoi(strings.Split(manifest.SchemaVersion, ".")[0])
-	if (major < 2 || manifest.Supervisor == "monit") && !fs.FileExists(filepath.Join(path, "monit")) {
+	if major >= 2 && manifest.Supervisor == "monit" && !fs.FileExists(filepath.Join(path, "monit")) {
 		return fmt.Errorf("Job '%s' is missing monit file for supervisor: %s", manifest.Name, manifest.Supervisor)
 	}
 	if manifest.Supervisor == "bpm" {
