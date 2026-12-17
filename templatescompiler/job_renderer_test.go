@@ -69,7 +69,7 @@ var _ = Describe("JobRenderer", func() {
 			context,
 			nil,
 		)
-		_ = fs.WriteFileString(filepath.Join(srcPath, "monit"), "monit-content")
+		Expect(fs.WriteFileString(filepath.Join(srcPath, "monit"), "monit-content")).To(Succeed())
 
 		_ = fakeERBRenderer.SetRenderBehavior( //nolint:errcheck
 			filepath.Join(srcPath, "monit"),

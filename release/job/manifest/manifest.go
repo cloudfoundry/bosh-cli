@@ -99,11 +99,29 @@ func schemaVersion(contents []byte) (string, bool, error) {
 }
 
 func versionAtLeast(version, minimum string) bool {
-	parts := strings.Split(version, ".")
-	minimumParts := strings.Split(minimum, ".")
-	major, _ := strconv.Atoi(parts[0])
-	minor, _ := strconv.Atoi(parts[1])
-	minimumMajor, _ := strconv.Atoi(minimumParts[0])
-	minimumMinor, _ := strconv.Atoi(minimumParts[1])
+	major, minor, err := parseMajorMinor(version)
+	if err != nil {
+		return false
+	}
+	minimumMajor, minimumMinor, err := parseMajorMinor(minimum)
+	if err != nil {
+		return false
+	}
 	return major > minimumMajor || major == minimumMajor && minor >= minimumMinor
+}
+
+func parseMajorMinor(version string) (int, int, error) {
+	majorPart, minorPart, found := strings.Cut(version, ".")
+	if !found {
+		return 0, 0, fmt.Errorf("version '%s' is not MAJOR.MINOR", version)
+	}
+	major, err := strconv.Atoi(majorPart)
+	if err != nil {
+		return 0, 0, err
+	}
+	minor, err := strconv.Atoi(minorPart)
+	if err != nil {
+		return 0, 0, err
+	}
+	return major, minor, nil
 }
