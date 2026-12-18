@@ -233,7 +233,7 @@ var _ = Describe("Builder", func() {
 
 		AfterEach(func() {
 			if mockJobListRenderer.RenderCallCount() > 0 {
-				_, _, _, _, _, address := mockJobListRenderer.RenderArgsForCall(0)
+				_, _, _, _, _, address, _ := mockJobListRenderer.RenderArgsForCall(0)
 				Expect(address).To(Equal(expectedIP))
 			}
 		})
@@ -278,7 +278,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("compiles the dependencies of the jobs", func() {
-			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(mockDependencyCompiler.CompileCallCount()).To(Equal(1))
@@ -287,7 +287,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("builds a new instance state with zero-to-many networks", func() {
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(state.NetworkInterfaces()).To(ContainElement(NetworkRef{
@@ -313,7 +313,7 @@ var _ = Describe("Builder", func() {
 				})
 
 				It("should not fail", func() {
-					state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+					state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 					Expect(err).ToNot(HaveOccurred())
 
 					Expect(state.NetworkInterfaces()).To(ContainElement(NetworkRef{
@@ -356,7 +356,7 @@ var _ = Describe("Builder", func() {
 				})
 
 				It("should not fail", func() {
-					state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+					state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 					Expect(err).ToNot(HaveOccurred())
 
 					Expect(state.NetworkInterfaces()).To(ContainElement(NetworkRef{
@@ -375,7 +375,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("builds a new instance state with zero-to-many rendered jobs from one or more releases", func() {
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(state.RenderedJobs()).To(ContainElement(JobRef{
@@ -398,7 +398,7 @@ var _ = Describe("Builder", func() {
 			job.StartsAfter = []string{"db", "missing"}
 			mockReleaseJobResolver.ResolveStub = func(string, string) (boshjob.Job, error) { return *job, nil }
 
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(state.RenderedJobs()).To(ContainElement(JobRef{
 				Name: "api", Version: "api-fp", Supervisor: "bpm", SchemaVersion: "2.0", StartsAfter: []string{"db", "missing"},
@@ -406,7 +406,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("prints ui stages for compiling packages and rendering job templates", func() {
-			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(fakeStage.PerformCalls).To(Equal([]*fakebiui.PerformCall{
@@ -416,7 +416,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("builds a new instance state with the compiled packages required by the release jobs", func() {
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(state.CompiledPackages()).To(ContainElement(PackageRef{
@@ -438,7 +438,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("builds a new instance state that includes transitively dependent compiled packages", func() {
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(state.CompiledPackages()).To(ContainElement(PackageRef{
@@ -474,7 +474,7 @@ var _ = Describe("Builder", func() {
 			})
 
 			It("does not recompile dependant packages", func() {
-				state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+				state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 				Expect(err).ToNot(HaveOccurred())
 
 				Expect(state.CompiledPackages()).To(ContainElement(PackageRef{
@@ -506,7 +506,7 @@ var _ = Describe("Builder", func() {
 		})
 
 		It("builds an instance state that can be converted to an ApplySpec", func() {
-			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState, false)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(state.ToApplySpec()).To(Equal(bias.ApplySpec{
