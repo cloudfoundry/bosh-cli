@@ -47,7 +47,11 @@ func NewManifestFromPath(path string, fs boshsys.FileSystem) (Manifest, error) {
 	}
 	if manifest.Supervisor == "" {
 		manifest.Supervisor = "monit"
-		if versionAtLeast(manifest.SchemaVersion, "2.0") {
+		atLeast, err := versionAtLeast(manifest.SchemaVersion, "2.0")
+		if err != nil {
+			return manifest, bosherr.WrapErrorf(err, "Reading schema_version in job spec '%s'", path)
+		}
+		if atLeast {
 			manifest.Supervisor = "bpm"
 		}
 	}
@@ -92,22 +96,26 @@ func schemaVersion(contents []byte) (string, bool, error) {
 	} else {
 		return "", true, fmt.Errorf("schema_version must be a quoted \"MAJOR.MINOR\" string, e.g. \"2.10\" (add quotes)")
 	}
-	if versionAtLeast(normalized, "2.1") {
+	atLeast, err := versionAtLeast(normalized, "2.1")
+	if err != nil {
+		return "", true, fmt.Errorf("invalid schema_version '%s': %w", normalized, err)
+	}
+	if atLeast {
 		return "", true, fmt.Errorf("unsupported schema_version '%s'; maximum supported version is 2.0", normalized)
 	}
 	return normalized, true, nil
 }
 
-func versionAtLeast(version, minimum string) bool {
+func versionAtLeast(version, minimum string) (bool, error) {
 	major, minor, err := parseMajorMinor(version)
 	if err != nil {
-		return false
+		return false, err
 	}
 	minimumMajor, minimumMinor, err := parseMajorMinor(minimum)
 	if err != nil {
-		return false
+		return false, err
 	}
-	return major > minimumMajor || major == minimumMajor && minor >= minimumMinor
+	return major > minimumMajor || major == minimumMajor && minor >= minimumMinor, nil
 }
 
 func parseMajorMinor(version string) (int, int, error) {

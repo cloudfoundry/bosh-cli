@@ -142,6 +142,13 @@ properties:
 			Expect(err.Error()).To(ContainSubstring("unsupported schema_version '2.10'"))
 		})
 
+		It("rejects schema version components that overflow integers", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: \"18446744073709551616.0\"\n")).To(Succeed())
+
+			_, err := NewManifestFromPath("/path", fs)
+			Expect(err).To(HaveOccurred())
+		})
+
 		It("rejects unknown supervisors", func() {
 			Expect(fs.WriteFileString("/path", "name: job\nsupervisor: unknown\n")).To(Succeed())
 			_, err := NewManifestFromPath("/path", fs)

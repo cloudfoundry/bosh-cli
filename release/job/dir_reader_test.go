@@ -121,6 +121,30 @@ templates: {bpm.yml.erb: config/bpm.yml}
 			Expect(collectedFiles).NotTo(ContainElement(HaveField("RelativePath", "monit")))
 		})
 
+		It("normalizes bpm template destinations before validation", func() {
+			Expect(fs.WriteFileString("/my-job/spec", `name: my-job
+schema_version: "2.0"
+supervisor: bpm
+templates: {bpm.yml.erb: ./config/bpm.yml}
+`)).To(Succeed())
+			archive.FingerprintReturns("fp", nil)
+
+			_, err := reader.Read("/my-job")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		It("rejects normalized bin/run bpm template destinations", func() {
+			Expect(fs.WriteFileString("/my-job/spec", `name: my-job
+schema_version: "2.0"
+supervisor: bpm
+templates: {bpm.yml.erb: config/bpm.yml, run.erb: ./bin/run}
+`)).To(Succeed())
+
+			_, err := reader.Read("/my-job")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("bin/run"))
+		})
+
 		It("reads a dual-format job", func() {
 			Expect(fs.WriteFileString("/my-job/spec", `name: my-job
 schema_version: "2.0"

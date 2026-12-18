@@ -103,6 +103,7 @@ func validateSupervisor(path string, manifest boshjobman.Manifest, fs boshsys.Fi
 	if manifest.Supervisor == "bpm" {
 		var hasBPMConfig, hasRunTemplate bool
 		for _, destination := range manifest.Templates {
+			destination = filepath.Clean(destination)
 			if destination == "config/bpm.yml" {
 				hasBPMConfig = true
 			}

@@ -102,6 +102,30 @@ supervisor: bpm
 			Expect(err.Error()).To(ContainSubstring("requires a template mapping to config/bpm.yml"))
 		})
 
+		It("cleans up the extracted directory when supervisor validation fails", func() {
+			Expect(fs.WriteFileString("/extracted/job/job.MF", `name: name
+schema_version: "2.0"
+supervisor: bpm
+`)).To(Succeed())
+
+			_, err := reader.Read(ref, "archive-path")
+			Expect(err).To(HaveOccurred())
+			Expect(fs.FileExists("/extracted/job")).To(BeFalse())
+		})
+
+		It("returns the supervisor validation error when cleanup also fails", func() {
+			Expect(fs.WriteFileString("/extracted/job/job.MF", `name: name
+schema_version: "2.0"
+supervisor: bpm
+`)).To(Succeed())
+			fs.RemoveAllStub = func(_ string) error { return errors.New("cleanup-error") }
+
+			_, err := reader.Read(ref, "archive-path")
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("requires a template mapping to config/bpm.yml"))
+			Expect(err.Error()).To(ContainSubstring("cleanup-error"))
+		})
+
 		It("returns error when the job archive is not a valid tar", func() {
 			compressor.DecompressFileToDirErr = errors.New("fake-err")
 
