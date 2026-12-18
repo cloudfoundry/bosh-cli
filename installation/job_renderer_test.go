@@ -104,7 +104,7 @@ var _ = Describe("JobRenderer", func() {
 			}))
 
 			Expect(mockJobListRenderer.RenderCallCount()).To(Equal(1))
-			actualReleaseJobs, actualReleaseJobProperties, actualJobProperties, actualGlobalProperties, actualDeploymentName, actualAddress := mockJobListRenderer.RenderArgsForCall(0)
+			actualReleaseJobs, actualReleaseJobProperties, actualJobProperties, actualGlobalProperties, actualDeploymentName, actualAddress, _ := mockJobListRenderer.RenderArgsForCall(0)
 			Expect(actualReleaseJobs).To(Equal(releaseJobs))
 			Expect(actualReleaseJobProperties).To(Equal(map[string]*biproperty.Map{}))
 			Expect(actualJobProperties).To(Equal(manifest.Properties))
@@ -129,6 +129,23 @@ var _ = Describe("JobRenderer", func() {
 			Expect(jobs).To(Equal([]installation.RenderedJobRef{
 				installation.NewRenderedJobRef("cpi", "fake-release-job-fingerprint", "fake-rendered-job-tarball-blobstore-id-cpi", "fakerenderedjobtarballsha1cpi"),
 			}))
+		})
+
+		Context("when the release job declares a schema version", func() {
+			BeforeEach(func() {
+				releaseJob.SchemaVersion = "2.0"
+				releaseJob.HasSchemaVersion = true
+				releaseJob.Supervisor = "bpm"
+				releaseJob.StartsAfter = []string{"database"}
+			})
+
+			It("carries job metadata in the rendered job reference", func() {
+				jobs, err := renderer.RenderAndUploadFrom(manifest, releaseJobs, fakeStage)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(jobs[0].SchemaVersion).To(Equal("2.0"))
+				Expect(jobs[0].Supervisor).To(Equal("bpm"))
+				Expect(jobs[0].StartsAfter).To(Equal([]string{"database"}))
+			})
 		})
 
 		It("cleans up the rendered jobs from the installation directory", func() {

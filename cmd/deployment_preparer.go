@@ -304,6 +304,7 @@ func (c *DeploymentPreparer) deploy(
 			skipDrain,
 			c.extractDiskCIDsFromState(deploymentState),
 			deployStage,
+			extractedStemcell.Manifest().SupportsAgentFeature("systemd-jobs"),
 		)
 		if err != nil {
 			return bosherr.WrapError(err, "Deploying")
