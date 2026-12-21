@@ -391,6 +391,20 @@ var _ = Describe("Builder", func() {
 			Expect(state.RenderedJobs()).To(HaveLen(1))
 		})
 
+		It("passes starts_after through as declared for the agent to resolve", func() {
+			deploymentManifest.Jobs[0].Templates = []bideplmanifest.ReleaseJobRef{{Name: "api", Release: "release"}}
+			job := boshjob.NewJob(NewResource("api", "api-fp", nil))
+			job.SchemaVersion, job.HasSchemaVersion, job.Supervisor = "2.0", true, "bpm"
+			job.StartsAfter = []string{"db", "missing"}
+			mockReleaseJobResolver.ResolveStub = func(string, string) (boshjob.Job, error) { return *job, nil }
+
+			state, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(state.RenderedJobs()).To(ContainElement(JobRef{
+				Name: "api", Version: "api-fp", Supervisor: "bpm", SchemaVersion: "2.0", StartsAfter: []string{"db", "missing"},
+			}))
+		})
+
 		It("prints ui stages for compiling packages and rendering job templates", func() {
 			_, err := stateBuilder.Build(jobName, instanceID, deploymentManifest, fakeStage, agentState)
 			Expect(err).ToNot(HaveOccurred())

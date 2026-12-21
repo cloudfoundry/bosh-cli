@@ -112,10 +112,17 @@ func (b *builder) Build(jobName string, instanceID int, deploymentManifest bidep
 	renderedJobRefs := make([]JobRef, len(releaseJobs))
 
 	for i, releaseJob := range releaseJobs {
-		renderedJobRefs[i] = JobRef{
+		jobRef := JobRef{
 			Name:    releaseJob.Name(),
 			Version: releaseJob.Fingerprint(),
 		}
+		if releaseJob.HasSchemaVersion {
+			jobRef.Supervisor = releaseJob.Supervisor
+			jobRef.SchemaVersion = releaseJob.SchemaVersion
+			// Passed as declared; the agent resolves it against colocated jobs.
+			jobRef.StartsAfter = releaseJob.StartsAfter
+		}
+		renderedJobRefs[i] = jobRef
 	}
 
 	renderedJobListArchiveBlobRef := BlobRef{
