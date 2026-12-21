@@ -76,14 +76,13 @@ func (r *jobRenderer) Render(releaseJob bireljob.Job, releaseJobProperties *bipr
 		}
 	}
 
-	err = r.renderFile(
-		filepath.Join(sourcePath, "monit"),
-		filepath.Join(destinationPath, "monit"),
-		context,
-	)
-	if err != nil {
-		defer renderedJob.DeleteSilently()
-		return nil, bosherr.WrapError(err, "Rendering monit file")
+	monitPath := filepath.Join(sourcePath, "monit")
+	if r.fs.FileExists(monitPath) {
+		err = r.renderFile(monitPath, filepath.Join(destinationPath, "monit"), context)
+		if err != nil {
+			defer renderedJob.DeleteSilently()
+			return nil, bosherr.WrapError(err, "Rendering monit file")
+		}
 	}
 
 	return renderedJob, nil
