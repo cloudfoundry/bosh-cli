@@ -20,10 +20,14 @@ func (a ByName) Less(i, j int) bool { return a[i].Name() < a[j].Name() }
 type Job struct {
 	resource resource.Resource
 
-	Templates    map[string]string
-	PackageNames []string
-	Packages     []boshpkg.Compilable
-	Properties   map[string]PropertyDefinition
+	Templates        map[string]string
+	PackageNames     []string
+	Packages         []boshpkg.Compilable
+	Properties       map[string]PropertyDefinition
+	SchemaVersion    string
+	HasSchemaVersion bool
+	Supervisor       string
+	StartsAfter      []string
 
 	extractedPath string
 	fs            boshsys.FileSystem
@@ -75,11 +79,15 @@ func (j *Job) RehashWithCalculator(calculator crypto.DigestCalculator, archiveFi
 	newResource, err := j.resource.RehashWithCalculator(calculator, archiveFilePathReader)
 
 	return &Job{
-		resource:     newResource,
-		Templates:    j.Templates,
-		PackageNames: j.PackageNames,
-		Packages:     j.Packages,
-		Properties:   j.Properties,
+		resource:         newResource,
+		Templates:        j.Templates,
+		PackageNames:     j.PackageNames,
+		Packages:         j.Packages,
+		Properties:       j.Properties,
+		SchemaVersion:    j.SchemaVersion,
+		HasSchemaVersion: j.HasSchemaVersion,
+		Supervisor:       j.Supervisor,
+		StartsAfter:      j.StartsAfter,
 
 		extractedPath: j.extractedPath,
 		fs:            j.fs,
