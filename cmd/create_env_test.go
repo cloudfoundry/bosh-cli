@@ -419,7 +419,7 @@ var _ = Describe("CreateEnvCmd", func() {
 			}
 			mockInstaller.CleanupReturns(nil)
 
-			mockDeployer.DeployStub = func(_ bicloud.Cloud, _ bideplmanifest.Manifest, _ bistemcell.CloudStemcell, _ bivm.Manager, _ biblobstore.Blobstore, _ bool, _ []string, stage boshui.Stage) (deployment.Deployment, error) {
+			mockDeployer.DeployStub = func(_ bicloud.Cloud, _ bideplmanifest.Manifest, _ bistemcell.CloudStemcell, _ bivm.Manager, _ biblobstore.Blobstore, _ bool, _ []string, stage boshui.Stage, _ bool) (deployment.Deployment, error) {
 				Expect(fakeStage.SubStages).To(ContainElement(stage))
 				return nil, expectedDeployError
 			}
@@ -559,6 +559,45 @@ var _ = Describe("CreateEnvCmd", func() {
 			Expect(mockCloudFactory.NewCloudCallCount()).To(Equal(1))
 		})
 
+		Context("when the stemcell does or does not advertise the systemd-jobs feature", func() {
+			stemcellWithFeatures := func(features []string) {
+				extractedStemcell = bistemcell.NewExtractedStemcell(
+					bistemcell.Manifest{
+						Name:            "fake-stemcell-name",
+						Version:         "fake-stemcell-version",
+						SHA1:            "fake-stemcell-sha1",
+						ApiVersion:      stemcellApiVersion,
+						CloudProperties: biproperty.Map{},
+						AgentFeatures:   features,
+					},
+					"fake-extracted-path",
+					nil,
+					fs,
+				)
+				fakeStemcellExtractor.SetExtractBehavior(stemcellTarballPath, extractedStemcell, nil)
+			}
+
+			It("tells the deployer that systemd jobs are supported when the feature is advertised", func() {
+				stemcellWithFeatures([]string{"systemd-jobs"})
+
+				Expect(command.Run(fakeStage, defaultCreateEnvOpts)).To(Succeed())
+
+				Expect(mockDeployer.DeployCallCount()).To(Equal(1))
+				_, _, _, _, _, _, _, _, systemdJobsSupported := mockDeployer.DeployArgsForCall(0)
+				Expect(systemdJobsSupported).To(BeTrue())
+			})
+
+			It("tells the deployer that systemd jobs are not supported otherwise", func() {
+				stemcellWithFeatures(nil)
+
+				Expect(command.Run(fakeStage, defaultCreateEnvOpts)).To(Succeed())
+
+				Expect(mockDeployer.DeployCallCount()).To(Equal(1))
+				_, _, _, _, _, _, _, _, systemdJobsSupported := mockDeployer.DeployArgsForCall(0)
+				Expect(systemdJobsSupported).To(BeFalse())
+			})
+		})
+
 		Context("when stemcell advertises http agent password verifiers feature", func() {
 			JustBeforeEach(func() {
 				extractedStemcell = bistemcell.NewExtractedStemcell(
@@ -644,7 +683,7 @@ var _ = Describe("CreateEnvCmd", func() {
 				Expect(err).NotTo(HaveOccurred())
 
 				Expect(mockDeployer.DeployCallCount()).To(Equal(1))
-				_, deployedManifest, _, _, _, _, _, _ := mockDeployer.DeployArgsForCall(0)
+				_, deployedManifest, _, _, _, _, _, _, _ := mockDeployer.DeployArgsForCall(0)
 				Expect(deployedManifest.ResourcePools).To(HaveLen(2))
 				for _, pool := range deployedManifest.ResourcePools {
 					mbus := pool.Env["bosh"].(biproperty.Map)["mbus"].(biproperty.Map)
@@ -744,7 +783,7 @@ var _ = Describe("CreateEnvCmd", func() {
 				Expect(err).NotTo(HaveOccurred())
 
 				Expect(mockDeployer.DeployCallCount()).To(Equal(1))
-				_, deployedManifest, _, _, _, _, _, _ := mockDeployer.DeployArgsForCall(0)
+				_, deployedManifest, _, _, _, _, _, _, _ := mockDeployer.DeployArgsForCall(0)
 				Expect(deployedManifest.ResourcePools).To(HaveLen(1))
 				boshMap := deployedManifest.ResourcePools[0].Env["bosh"].(biproperty.Map)
 				mbusMap := boshMap["mbus"].(biproperty.Map)
@@ -837,7 +876,7 @@ var _ = Describe("CreateEnvCmd", func() {
 				Expect(err).NotTo(HaveOccurred())
 
 				Expect(mockDeployer.DeployCallCount()).To(Equal(1))
-				_, _, _, _, _, gotSkipDrain, _, _ := mockDeployer.DeployArgsForCall(0)
+				_, _, _, _, _, gotSkipDrain, _, _, _ := mockDeployer.DeployArgsForCall(0)
 				Expect(gotSkipDrain).To(Equal(expectedSkipDrain))
 			})
 		})
@@ -1315,7 +1354,7 @@ var _ = Describe("CreateEnvCmd", func() {
 				err = command.Run(fakeStage, defaultCreateEnvOpts)
 				Expect(err).NotTo(HaveOccurred())
 
-				_, _, _, _, _, _, diskCIDs, _ := mockDeployer.DeployArgsForCall(0)
+				_, _, _, _, _, _, diskCIDs, _, _ := mockDeployer.DeployArgsForCall(0)
 				Expect(diskCIDs).To(ConsistOf("disk-cid-from-state"))
 			})
 
@@ -1329,7 +1368,7 @@ var _ = Describe("CreateEnvCmd", func() {
 				err = command.Run(fakeStage, defaultCreateEnvOpts)
 				Expect(err).NotTo(HaveOccurred())
 
-				_, _, _, _, _, _, diskCIDs, _ := mockDeployer.DeployArgsForCall(0)
+				_, _, _, _, _, _, diskCIDs, _, _ := mockDeployer.DeployArgsForCall(0)
 				jsonMarshalOfDisks, err := json.Marshal(diskCIDs)
 				Expect(err).ToNot(HaveOccurred())
 				Expect(string(jsonMarshalOfDisks)).To(Equal("[]"))

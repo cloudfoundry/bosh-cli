@@ -28,6 +28,7 @@ type Deployer interface {
 		skipDrain bool,
 		diskCIDs []string,
 		deployStage biui.Stage,
+		systemdJobsSupported bool,
 	) (Deployment, error)
 }
 
@@ -63,6 +64,7 @@ func (d *deployer) Deploy(
 	skipDrain bool,
 	diskCIDs []string,
 	deployStage biui.Stage,
+	systemdJobsSupported bool,
 ) (Deployment, error) {
 	instanceManager := d.instanceManagerFactory.NewManager(cloud, vmManager, blobstore)
 
@@ -72,7 +74,7 @@ func (d *deployer) Deploy(
 		return nil, err
 	}
 
-	instances, disks, err := d.createAllInstances(deploymentManifest, instanceManager, cloudStemcell, diskCIDs, deployStage)
+	instances, disks, err := d.createAllInstances(deploymentManifest, instanceManager, cloudStemcell, diskCIDs, deployStage, systemdJobsSupported)
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +89,7 @@ func (d *deployer) createAllInstances(
 	cloudStemcell bistemcell.CloudStemcell,
 	diskCIDs []string,
 	deployStage biui.Stage,
+	systemdJobsSupported bool,
 ) ([]biinstance.Instance, []bidisk.Disk, error) {
 	instances := []biinstance.Instance{}
 	disks := []bidisk.Disk{}
@@ -107,7 +110,7 @@ func (d *deployer) createAllInstances(
 			instances = append(instances, instance)
 			disks = append(disks, instanceDisks...)
 
-			err = instance.UpdateJobs(deploymentManifest, deployStage)
+			err = instance.UpdateJobs(deploymentManifest, deployStage, systemdJobsSupported)
 			if err != nil {
 				return instances, disks, err
 			}

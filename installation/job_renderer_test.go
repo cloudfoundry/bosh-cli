@@ -104,7 +104,7 @@ var _ = Describe("JobRenderer", func() {
 			}))
 
 			Expect(mockJobListRenderer.RenderCallCount()).To(Equal(1))
-			actualReleaseJobs, actualReleaseJobProperties, actualJobProperties, actualGlobalProperties, actualDeploymentName, actualAddress := mockJobListRenderer.RenderArgsForCall(0)
+			actualReleaseJobs, actualReleaseJobProperties, actualJobProperties, actualGlobalProperties, actualDeploymentName, actualAddress, _ := mockJobListRenderer.RenderArgsForCall(0)
 			Expect(actualReleaseJobs).To(Equal(releaseJobs))
 			Expect(actualReleaseJobProperties).To(Equal(map[string]*biproperty.Map{}))
 			Expect(actualJobProperties).To(Equal(manifest.Properties))
