@@ -316,16 +316,17 @@ var _ = Describe("Instance", func() {
 		})
 
 		It("builds a new instance state", func() {
-			err := instance.UpdateJobs(deploymentManifest, fakeStage)
+			err := instance.UpdateJobs(deploymentManifest, fakeStage, true)
 			Expect(err).ToNot(HaveOccurred())
 
 			Expect(mockStateBuilder.BuildCallCount()).To(Equal(1))
-			buildJobName, buildJobIndex, buildManifest, buildStage, buildAgentState := mockStateBuilder.BuildArgsForCall(0)
+			buildJobName, buildJobIndex, buildManifest, buildStage, buildAgentState, buildSystemdJobsSupported := mockStateBuilder.BuildArgsForCall(0)
 			Expect(buildJobName).To(Equal(jobName))
 			Expect(buildJobIndex).To(Equal(jobIndex))
 			Expect(buildManifest).To(Equal(deploymentManifest))
 			Expect(buildStage).To(Equal(fakeStage))
 			Expect(buildAgentState).To(Equal(agentclient.AgentState{JobState: "testing"}))
+			Expect(buildSystemdJobsSupported).To(BeTrue())
 
 			Expect(mockStateBuilder.BuildInitialStateCallCount()).To(Equal(1))
 			initJobName, initJobIndex, initManifest := mockStateBuilder.BuildInitialStateArgsForCall(0)
@@ -335,7 +336,7 @@ var _ = Describe("Instance", func() {
 		})
 
 		It("tells agent to stop jobs, apply a new spec (with new rendered jobs templates), and start jobs", func() {
-			err := instance.UpdateJobs(deploymentManifest, fakeStage)
+			err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 			Expect(err).NotTo(HaveOccurred())
 
 			Expect(fakeVM.StopCallCount()).To(Equal(1))
@@ -350,7 +351,7 @@ var _ = Describe("Instance", func() {
 		})
 
 		It("waits until agent reports state as running", func() {
-			err := instance.UpdateJobs(deploymentManifest, fakeStage)
+			err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 			Expect(err).NotTo(HaveOccurred())
 
 			maxAttempts, delay := fakeVM.WaitToBeRunningArgsForCall(0)
@@ -359,7 +360,7 @@ var _ = Describe("Instance", func() {
 		})
 
 		It("logs start and stop events to the eventLogger", func() {
-			err := instance.UpdateJobs(deploymentManifest, fakeStage)
+			err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 			Expect(err).NotTo(HaveOccurred())
 
 			Expect(fakeStage.PerformCalls).To(Equal([]*fakebiui.PerformCall{
@@ -375,7 +376,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("returns an error", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-template-err"))
 			})
@@ -387,7 +388,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("logs start and stop events to the eventLogger", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-stop-error"))
 
@@ -403,7 +404,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("fails with descriptive error", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("Applying the initial agent state: fake-apply-error"))
 			})
@@ -422,7 +423,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("returns the error", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-run-script-error"))
 			})
@@ -441,7 +442,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("returns the error", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-run-script-error-poststart"))
 			})
@@ -453,7 +454,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("logs start and stop events to the eventLogger", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-start-error"))
 
@@ -473,7 +474,7 @@ var _ = Describe("Instance", func() {
 			})
 
 			It("logs instance update stages", func() {
-				err := instance.UpdateJobs(deploymentManifest, fakeStage)
+				err := instance.UpdateJobs(deploymentManifest, fakeStage, false)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-wait-running-error"))
 

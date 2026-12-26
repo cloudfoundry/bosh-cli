@@ -14,19 +14,10 @@ import (
 )
 
 type FakeDeployer struct {
-	DeployStub        func(cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage) (deployment.Deployment, error)
+	DeployStub        func(cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage, bool) (deployment.Deployment, error)
 	deployMutex       sync.RWMutex
-	deployArgsForCall []struct {
-		arg1 cloud.Cloud
-		arg2 manifest.Manifest
-		arg3 stemcell.CloudStemcell
-		arg4 vm.Manager
-		arg5 blobstore.Blobstore
-		arg6 bool
-		arg7 []string
-		arg8 ui.Stage
-	}
-	deployReturns struct {
+	deployArgsForCall []FakeDeployerDeployArgs
+	deployReturns     struct {
 		result1 deployment.Deployment
 		result2 error
 	}
@@ -35,10 +26,24 @@ type FakeDeployer struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeDeployer) Deploy(arg1 cloud.Cloud, arg2 manifest.Manifest, arg3 stemcell.CloudStemcell, arg4 vm.Manager, arg5 blobstore.Blobstore, arg6 bool, arg7 []string, arg8 ui.Stage) (deployment.Deployment, error) {
+// FakeDeployerDeployArgs holds the arguments of one call to Deploy.
+type FakeDeployerDeployArgs struct {
+	Arg1 cloud.Cloud
+	Arg2 manifest.Manifest
+	Arg3 stemcell.CloudStemcell
+	Arg4 vm.Manager
+	Arg5 blobstore.Blobstore
+	Arg6 bool
+	Arg7 []string
+	Arg8 ui.Stage
+	Arg9 bool
+}
+
+func (fake *FakeDeployer) Deploy(arg1 cloud.Cloud, arg2 manifest.Manifest, arg3 stemcell.CloudStemcell, arg4 vm.Manager, arg5 blobstore.Blobstore, arg6 bool, arg7 []string, arg8 ui.Stage, arg9 bool) (deployment.Deployment, error) {
 	var arg7Copy []string
 	if arg7 != nil {
 		arg7Copy = make([]string, len(arg7))
@@ -46,22 +51,13 @@ func (fake *FakeDeployer) Deploy(arg1 cloud.Cloud, arg2 manifest.Manifest, arg3 
 	}
 	fake.deployMutex.Lock()
 	ret, specificReturn := fake.deployReturnsOnCall[len(fake.deployArgsForCall)]
-	fake.deployArgsForCall = append(fake.deployArgsForCall, struct {
-		arg1 cloud.Cloud
-		arg2 manifest.Manifest
-		arg3 stemcell.CloudStemcell
-		arg4 vm.Manager
-		arg5 blobstore.Blobstore
-		arg6 bool
-		arg7 []string
-		arg8 ui.Stage
-	}{arg1, arg2, arg3, arg4, arg5, arg6, arg7Copy, arg8})
+	fake.deployArgsForCall = append(fake.deployArgsForCall, FakeDeployerDeployArgs{arg1, arg2, arg3, arg4, arg5, arg6, arg7Copy, arg8, arg9})
 	stub := fake.DeployStub
 	fakeReturns := fake.deployReturns
-	fake.recordInvocation("Deploy", []interface{}{arg1, arg2, arg3, arg4, arg5, arg6, arg7Copy, arg8})
+	fake.recordInvocation("Deploy", []interface{}{arg1, arg2, arg3, arg4, arg5, arg6, arg7Copy, arg8, arg9})
 	fake.deployMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8)
+		return stub(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -75,17 +71,25 @@ func (fake *FakeDeployer) DeployCallCount() int {
 	return len(fake.deployArgsForCall)
 }
 
-func (fake *FakeDeployer) DeployCalls(stub func(cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage) (deployment.Deployment, error)) {
+func (fake *FakeDeployer) DeployCalls(stub func(cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage, bool) (deployment.Deployment, error)) {
 	fake.deployMutex.Lock()
 	defer fake.deployMutex.Unlock()
 	fake.DeployStub = stub
 }
 
-func (fake *FakeDeployer) DeployArgsForCall(i int) (cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage) {
+func (fake *FakeDeployer) DeployArgsForCall(i int) (cloud.Cloud, manifest.Manifest, stemcell.CloudStemcell, vm.Manager, blobstore.Blobstore, bool, []string, ui.Stage, bool) {
 	fake.deployMutex.RLock()
 	defer fake.deployMutex.RUnlock()
 	argsForCall := fake.deployArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5, argsForCall.arg6, argsForCall.arg7, argsForCall.arg8
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4, argsForCall.Arg5, argsForCall.Arg6, argsForCall.Arg7, argsForCall.Arg8, argsForCall.Arg9
+}
+
+func (fake *FakeDeployer) DeployArgs() []FakeDeployerDeployArgs {
+	fake.deployMutex.RLock()
+	defer fake.deployMutex.RUnlock()
+	args := make([]FakeDeployerDeployArgs, len(fake.deployArgsForCall))
+	copy(args, fake.deployArgsForCall)
+	return args
 }
 
 func (fake *FakeDeployer) DeployReturns(result1 deployment.Deployment, result2 error) {
@@ -124,9 +128,18 @@ func (fake *FakeDeployer) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeDeployer) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeDeployer) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

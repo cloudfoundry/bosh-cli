@@ -61,6 +61,8 @@ properties:
 					Default:     "prop2-default",
 				},
 			},
+			SchemaVersion: "1.0",
+			Supervisor:    "monit",
 		}))
 	})
 
@@ -81,5 +83,77 @@ properties:
 		_, err = NewManifestFromPath("/path", fs)
 		Expect(err).To(HaveOccurred())
 		Expect(err.Error()).To(ContainSubstring("fake-err"))
+	})
+
+	Describe("versioned job metadata", func() {
+		It("normalizes the supported schema version and defaults the supervisor", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: 2\n")).To(Succeed())
+
+			manifest, err := NewManifestFromPath("/path", fs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(manifest.SchemaVersion).To(Equal("2.0"))
+			Expect(manifest.HasSchemaVersion).To(BeTrue())
+			Expect(manifest.Supervisor).To(Equal("bpm"))
+		})
+
+		It("preserves quoted minor versions as text", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: '2.0'\nsupervisor: none\nstarts_after: [db, cache]\n")).To(Succeed())
+
+			manifest, err := NewManifestFromPath("/path", fs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(manifest.SchemaVersion).To(Equal("2.0"))
+			Expect(manifest.Supervisor).To(Equal("none"))
+			Expect(manifest.StartsAfter).To(Equal([]string{"db", "cache"}))
+		})
+
+		It("defaults absent schema versions to monit format", func() {
+			Expect(fs.WriteFileString("/path", "name: job\n")).To(Succeed())
+
+			manifest, err := NewManifestFromPath("/path", fs)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(manifest.SchemaVersion).To(Equal("1.0"))
+			Expect(manifest.HasSchemaVersion).To(BeFalse())
+			Expect(manifest.Supervisor).To(Equal("monit"))
+		})
+
+		DescribeTable("rejects invalid schema versions",
+			func(version string) {
+				Expect(fs.WriteFileString("/path", "name: job\nschema_version: "+version+"\n")).To(Succeed())
+				_, err := NewManifestFromPath("/path", fs)
+				Expect(err).To(HaveOccurred())
+			},
+			Entry("unquoted decimal", "2.10"),
+			Entry("quoted integer", `"2"`),
+			Entry("unsupported version", `"2.11"`),
+			Entry("newer minor with trailing zero", `"2.10"`),
+		)
+
+		It("asks authors to quote unquoted decimal versions", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: 2.10\n")).To(Succeed())
+			_, err := NewManifestFromPath("/path", fs)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("add quotes"))
+		})
+
+		It("rejects a quoted minor version newer than the supported version", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: \"2.10\"\n")).To(Succeed())
+			_, err := NewManifestFromPath("/path", fs)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("unsupported schema_version '2.10'"))
+		})
+
+		It("rejects schema version components that overflow integers", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nschema_version: \"18446744073709551616.0\"\n")).To(Succeed())
+
+			_, err := NewManifestFromPath("/path", fs)
+			Expect(err).To(HaveOccurred())
+		})
+
+		It("rejects unknown supervisors", func() {
+			Expect(fs.WriteFileString("/path", "name: job\nsupervisor: unknown\n")).To(Succeed())
+			_, err := NewManifestFromPath("/path", fs)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("supervisor"))
+		})
 	})
 })

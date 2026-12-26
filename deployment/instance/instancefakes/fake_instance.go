@@ -14,13 +14,8 @@ import (
 type FakeInstance struct {
 	DeleteStub        func(time.Duration, time.Duration, bool, ui.Stage) error
 	deleteMutex       sync.RWMutex
-	deleteArgsForCall []struct {
-		arg1 time.Duration
-		arg2 time.Duration
-		arg3 bool
-		arg4 ui.Stage
-	}
-	deleteReturns struct {
+	deleteArgsForCall []FakeInstanceDeleteArgs
+	deleteReturns     struct {
 		result1 error
 	}
 	deleteReturnsOnCall map[int]struct {
@@ -28,9 +23,8 @@ type FakeInstance struct {
 	}
 	DisksStub        func() ([]disk.Disk, error)
 	disksMutex       sync.RWMutex
-	disksArgsForCall []struct {
-	}
-	disksReturns struct {
+	disksArgsForCall []struct{}
+	disksReturns     struct {
 		result1 []disk.Disk
 		result2 error
 	}
@@ -40,9 +34,8 @@ type FakeInstance struct {
 	}
 	IDStub        func() int
 	iDMutex       sync.RWMutex
-	iDArgsForCall []struct {
-	}
-	iDReturns struct {
+	iDArgsForCall []struct{}
+	iDReturns     struct {
 		result1 int
 	}
 	iDReturnsOnCall map[int]struct {
@@ -50,9 +43,8 @@ type FakeInstance struct {
 	}
 	JobNameStub        func() string
 	jobNameMutex       sync.RWMutex
-	jobNameArgsForCall []struct {
-	}
-	jobNameReturns struct {
+	jobNameArgsForCall []struct{}
+	jobNameReturns     struct {
 		result1 string
 	}
 	jobNameReturnsOnCall map[int]struct {
@@ -60,13 +52,8 @@ type FakeInstance struct {
 	}
 	StartStub        func(manifest.Update, time.Duration, time.Duration, ui.Stage) error
 	startMutex       sync.RWMutex
-	startArgsForCall []struct {
-		arg1 manifest.Update
-		arg2 time.Duration
-		arg3 time.Duration
-		arg4 ui.Stage
-	}
-	startReturns struct {
+	startArgsForCall []FakeInstanceStartArgs
+	startReturns     struct {
 		result1 error
 	}
 	startReturnsOnCall map[int]struct {
@@ -74,13 +61,8 @@ type FakeInstance struct {
 	}
 	StopStub        func(time.Duration, time.Duration, bool, ui.Stage) error
 	stopMutex       sync.RWMutex
-	stopArgsForCall []struct {
-		arg1 time.Duration
-		arg2 time.Duration
-		arg3 bool
-		arg4 ui.Stage
-	}
-	stopReturns struct {
+	stopArgsForCall []FakeInstanceStopArgs
+	stopReturns     struct {
 		result1 error
 	}
 	stopReturnsOnCall map[int]struct {
@@ -88,11 +70,8 @@ type FakeInstance struct {
 	}
 	UpdateDisksStub        func(manifest.Manifest, ui.Stage) ([]disk.Disk, error)
 	updateDisksMutex       sync.RWMutex
-	updateDisksArgsForCall []struct {
-		arg1 manifest.Manifest
-		arg2 ui.Stage
-	}
-	updateDisksReturns struct {
+	updateDisksArgsForCall []FakeInstanceUpdateDisksArgs
+	updateDisksReturns     struct {
 		result1 []disk.Disk
 		result2 error
 	}
@@ -100,13 +79,10 @@ type FakeInstance struct {
 		result1 []disk.Disk
 		result2 error
 	}
-	UpdateJobsStub        func(manifest.Manifest, ui.Stage) error
+	UpdateJobsStub        func(manifest.Manifest, ui.Stage, bool) error
 	updateJobsMutex       sync.RWMutex
-	updateJobsArgsForCall []struct {
-		arg1 manifest.Manifest
-		arg2 ui.Stage
-	}
-	updateJobsReturns struct {
+	updateJobsArgsForCall []FakeInstanceUpdateJobsArgs
+	updateJobsReturns     struct {
 		result1 error
 	}
 	updateJobsReturnsOnCall map[int]struct {
@@ -114,28 +90,64 @@ type FakeInstance struct {
 	}
 	WaitUntilReadyStub        func(ui.Stage) error
 	waitUntilReadyMutex       sync.RWMutex
-	waitUntilReadyArgsForCall []struct {
-		arg1 ui.Stage
-	}
-	waitUntilReadyReturns struct {
+	waitUntilReadyArgsForCall []FakeInstanceWaitUntilReadyArgs
+	waitUntilReadyReturns     struct {
 		result1 error
 	}
 	waitUntilReadyReturnsOnCall map[int]struct {
 		result1 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeInstanceDeleteArgs holds the arguments of one call to Delete.
+type FakeInstanceDeleteArgs struct {
+	Arg1 time.Duration
+	Arg2 time.Duration
+	Arg3 bool
+	Arg4 ui.Stage
+}
+
+// FakeInstanceStartArgs holds the arguments of one call to Start.
+type FakeInstanceStartArgs struct {
+	Arg1 manifest.Update
+	Arg2 time.Duration
+	Arg3 time.Duration
+	Arg4 ui.Stage
+}
+
+// FakeInstanceStopArgs holds the arguments of one call to Stop.
+type FakeInstanceStopArgs struct {
+	Arg1 time.Duration
+	Arg2 time.Duration
+	Arg3 bool
+	Arg4 ui.Stage
+}
+
+// FakeInstanceUpdateDisksArgs holds the arguments of one call to UpdateDisks.
+type FakeInstanceUpdateDisksArgs struct {
+	Arg1 manifest.Manifest
+	Arg2 ui.Stage
+}
+
+// FakeInstanceUpdateJobsArgs holds the arguments of one call to UpdateJobs.
+type FakeInstanceUpdateJobsArgs struct {
+	Arg1 manifest.Manifest
+	Arg2 ui.Stage
+	Arg3 bool
+}
+
+// FakeInstanceWaitUntilReadyArgs holds the arguments of one call to WaitUntilReady.
+type FakeInstanceWaitUntilReadyArgs struct {
+	Arg1 ui.Stage
 }
 
 func (fake *FakeInstance) Delete(arg1 time.Duration, arg2 time.Duration, arg3 bool, arg4 ui.Stage) error {
 	fake.deleteMutex.Lock()
 	ret, specificReturn := fake.deleteReturnsOnCall[len(fake.deleteArgsForCall)]
-	fake.deleteArgsForCall = append(fake.deleteArgsForCall, struct {
-		arg1 time.Duration
-		arg2 time.Duration
-		arg3 bool
-		arg4 ui.Stage
-	}{arg1, arg2, arg3, arg4})
+	fake.deleteArgsForCall = append(fake.deleteArgsForCall, FakeInstanceDeleteArgs{arg1, arg2, arg3, arg4})
 	stub := fake.DeleteStub
 	fakeReturns := fake.deleteReturns
 	fake.recordInvocation("Delete", []interface{}{arg1, arg2, arg3, arg4})
@@ -165,7 +177,15 @@ func (fake *FakeInstance) DeleteArgsForCall(i int) (time.Duration, time.Duration
 	fake.deleteMutex.RLock()
 	defer fake.deleteMutex.RUnlock()
 	argsForCall := fake.deleteArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakeInstance) DeleteArgs() []FakeInstanceDeleteArgs {
+	fake.deleteMutex.RLock()
+	defer fake.deleteMutex.RUnlock()
+	args := make([]FakeInstanceDeleteArgs, len(fake.deleteArgsForCall))
+	copy(args, fake.deleteArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) DeleteReturns(result1 error) {
@@ -194,8 +214,7 @@ func (fake *FakeInstance) DeleteReturnsOnCall(i int, result1 error) {
 func (fake *FakeInstance) Disks() ([]disk.Disk, error) {
 	fake.disksMutex.Lock()
 	ret, specificReturn := fake.disksReturnsOnCall[len(fake.disksArgsForCall)]
-	fake.disksArgsForCall = append(fake.disksArgsForCall, struct {
-	}{})
+	fake.disksArgsForCall = append(fake.disksArgsForCall, struct{}{})
 	stub := fake.DisksStub
 	fakeReturns := fake.disksReturns
 	fake.recordInvocation("Disks", []interface{}{})
@@ -250,8 +269,7 @@ func (fake *FakeInstance) DisksReturnsOnCall(i int, result1 []disk.Disk, result2
 func (fake *FakeInstance) ID() int {
 	fake.iDMutex.Lock()
 	ret, specificReturn := fake.iDReturnsOnCall[len(fake.iDArgsForCall)]
-	fake.iDArgsForCall = append(fake.iDArgsForCall, struct {
-	}{})
+	fake.iDArgsForCall = append(fake.iDArgsForCall, struct{}{})
 	stub := fake.IDStub
 	fakeReturns := fake.iDReturns
 	fake.recordInvocation("ID", []interface{}{})
@@ -303,8 +321,7 @@ func (fake *FakeInstance) IDReturnsOnCall(i int, result1 int) {
 func (fake *FakeInstance) JobName() string {
 	fake.jobNameMutex.Lock()
 	ret, specificReturn := fake.jobNameReturnsOnCall[len(fake.jobNameArgsForCall)]
-	fake.jobNameArgsForCall = append(fake.jobNameArgsForCall, struct {
-	}{})
+	fake.jobNameArgsForCall = append(fake.jobNameArgsForCall, struct{}{})
 	stub := fake.JobNameStub
 	fakeReturns := fake.jobNameReturns
 	fake.recordInvocation("JobName", []interface{}{})
@@ -356,12 +373,7 @@ func (fake *FakeInstance) JobNameReturnsOnCall(i int, result1 string) {
 func (fake *FakeInstance) Start(arg1 manifest.Update, arg2 time.Duration, arg3 time.Duration, arg4 ui.Stage) error {
 	fake.startMutex.Lock()
 	ret, specificReturn := fake.startReturnsOnCall[len(fake.startArgsForCall)]
-	fake.startArgsForCall = append(fake.startArgsForCall, struct {
-		arg1 manifest.Update
-		arg2 time.Duration
-		arg3 time.Duration
-		arg4 ui.Stage
-	}{arg1, arg2, arg3, arg4})
+	fake.startArgsForCall = append(fake.startArgsForCall, FakeInstanceStartArgs{arg1, arg2, arg3, arg4})
 	stub := fake.StartStub
 	fakeReturns := fake.startReturns
 	fake.recordInvocation("Start", []interface{}{arg1, arg2, arg3, arg4})
@@ -391,7 +403,15 @@ func (fake *FakeInstance) StartArgsForCall(i int) (manifest.Update, time.Duratio
 	fake.startMutex.RLock()
 	defer fake.startMutex.RUnlock()
 	argsForCall := fake.startArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakeInstance) StartArgs() []FakeInstanceStartArgs {
+	fake.startMutex.RLock()
+	defer fake.startMutex.RUnlock()
+	args := make([]FakeInstanceStartArgs, len(fake.startArgsForCall))
+	copy(args, fake.startArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) StartReturns(result1 error) {
@@ -420,12 +440,7 @@ func (fake *FakeInstance) StartReturnsOnCall(i int, result1 error) {
 func (fake *FakeInstance) Stop(arg1 time.Duration, arg2 time.Duration, arg3 bool, arg4 ui.Stage) error {
 	fake.stopMutex.Lock()
 	ret, specificReturn := fake.stopReturnsOnCall[len(fake.stopArgsForCall)]
-	fake.stopArgsForCall = append(fake.stopArgsForCall, struct {
-		arg1 time.Duration
-		arg2 time.Duration
-		arg3 bool
-		arg4 ui.Stage
-	}{arg1, arg2, arg3, arg4})
+	fake.stopArgsForCall = append(fake.stopArgsForCall, FakeInstanceStopArgs{arg1, arg2, arg3, arg4})
 	stub := fake.StopStub
 	fakeReturns := fake.stopReturns
 	fake.recordInvocation("Stop", []interface{}{arg1, arg2, arg3, arg4})
@@ -455,7 +470,15 @@ func (fake *FakeInstance) StopArgsForCall(i int) (time.Duration, time.Duration, 
 	fake.stopMutex.RLock()
 	defer fake.stopMutex.RUnlock()
 	argsForCall := fake.stopArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakeInstance) StopArgs() []FakeInstanceStopArgs {
+	fake.stopMutex.RLock()
+	defer fake.stopMutex.RUnlock()
+	args := make([]FakeInstanceStopArgs, len(fake.stopArgsForCall))
+	copy(args, fake.stopArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) StopReturns(result1 error) {
@@ -484,10 +507,7 @@ func (fake *FakeInstance) StopReturnsOnCall(i int, result1 error) {
 func (fake *FakeInstance) UpdateDisks(arg1 manifest.Manifest, arg2 ui.Stage) ([]disk.Disk, error) {
 	fake.updateDisksMutex.Lock()
 	ret, specificReturn := fake.updateDisksReturnsOnCall[len(fake.updateDisksArgsForCall)]
-	fake.updateDisksArgsForCall = append(fake.updateDisksArgsForCall, struct {
-		arg1 manifest.Manifest
-		arg2 ui.Stage
-	}{arg1, arg2})
+	fake.updateDisksArgsForCall = append(fake.updateDisksArgsForCall, FakeInstanceUpdateDisksArgs{arg1, arg2})
 	stub := fake.UpdateDisksStub
 	fakeReturns := fake.updateDisksReturns
 	fake.recordInvocation("UpdateDisks", []interface{}{arg1, arg2})
@@ -517,7 +537,15 @@ func (fake *FakeInstance) UpdateDisksArgsForCall(i int) (manifest.Manifest, ui.S
 	fake.updateDisksMutex.RLock()
 	defer fake.updateDisksMutex.RUnlock()
 	argsForCall := fake.updateDisksArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeInstance) UpdateDisksArgs() []FakeInstanceUpdateDisksArgs {
+	fake.updateDisksMutex.RLock()
+	defer fake.updateDisksMutex.RUnlock()
+	args := make([]FakeInstanceUpdateDisksArgs, len(fake.updateDisksArgsForCall))
+	copy(args, fake.updateDisksArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) UpdateDisksReturns(result1 []disk.Disk, result2 error) {
@@ -546,19 +574,16 @@ func (fake *FakeInstance) UpdateDisksReturnsOnCall(i int, result1 []disk.Disk, r
 	}{result1, result2}
 }
 
-func (fake *FakeInstance) UpdateJobs(arg1 manifest.Manifest, arg2 ui.Stage) error {
+func (fake *FakeInstance) UpdateJobs(arg1 manifest.Manifest, arg2 ui.Stage, arg3 bool) error {
 	fake.updateJobsMutex.Lock()
 	ret, specificReturn := fake.updateJobsReturnsOnCall[len(fake.updateJobsArgsForCall)]
-	fake.updateJobsArgsForCall = append(fake.updateJobsArgsForCall, struct {
-		arg1 manifest.Manifest
-		arg2 ui.Stage
-	}{arg1, arg2})
+	fake.updateJobsArgsForCall = append(fake.updateJobsArgsForCall, FakeInstanceUpdateJobsArgs{arg1, arg2, arg3})
 	stub := fake.UpdateJobsStub
 	fakeReturns := fake.updateJobsReturns
-	fake.recordInvocation("UpdateJobs", []interface{}{arg1, arg2})
+	fake.recordInvocation("UpdateJobs", []interface{}{arg1, arg2, arg3})
 	fake.updateJobsMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2)
+		return stub(arg1, arg2, arg3)
 	}
 	if specificReturn {
 		return ret.result1
@@ -572,17 +597,25 @@ func (fake *FakeInstance) UpdateJobsCallCount() int {
 	return len(fake.updateJobsArgsForCall)
 }
 
-func (fake *FakeInstance) UpdateJobsCalls(stub func(manifest.Manifest, ui.Stage) error) {
+func (fake *FakeInstance) UpdateJobsCalls(stub func(manifest.Manifest, ui.Stage, bool) error) {
 	fake.updateJobsMutex.Lock()
 	defer fake.updateJobsMutex.Unlock()
 	fake.UpdateJobsStub = stub
 }
 
-func (fake *FakeInstance) UpdateJobsArgsForCall(i int) (manifest.Manifest, ui.Stage) {
+func (fake *FakeInstance) UpdateJobsArgsForCall(i int) (manifest.Manifest, ui.Stage, bool) {
 	fake.updateJobsMutex.RLock()
 	defer fake.updateJobsMutex.RUnlock()
 	argsForCall := fake.updateJobsArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeInstance) UpdateJobsArgs() []FakeInstanceUpdateJobsArgs {
+	fake.updateJobsMutex.RLock()
+	defer fake.updateJobsMutex.RUnlock()
+	args := make([]FakeInstanceUpdateJobsArgs, len(fake.updateJobsArgsForCall))
+	copy(args, fake.updateJobsArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) UpdateJobsReturns(result1 error) {
@@ -611,9 +644,7 @@ func (fake *FakeInstance) UpdateJobsReturnsOnCall(i int, result1 error) {
 func (fake *FakeInstance) WaitUntilReady(arg1 ui.Stage) error {
 	fake.waitUntilReadyMutex.Lock()
 	ret, specificReturn := fake.waitUntilReadyReturnsOnCall[len(fake.waitUntilReadyArgsForCall)]
-	fake.waitUntilReadyArgsForCall = append(fake.waitUntilReadyArgsForCall, struct {
-		arg1 ui.Stage
-	}{arg1})
+	fake.waitUntilReadyArgsForCall = append(fake.waitUntilReadyArgsForCall, FakeInstanceWaitUntilReadyArgs{arg1})
 	stub := fake.WaitUntilReadyStub
 	fakeReturns := fake.waitUntilReadyReturns
 	fake.recordInvocation("WaitUntilReady", []interface{}{arg1})
@@ -643,7 +674,15 @@ func (fake *FakeInstance) WaitUntilReadyArgsForCall(i int) ui.Stage {
 	fake.waitUntilReadyMutex.RLock()
 	defer fake.waitUntilReadyMutex.RUnlock()
 	argsForCall := fake.waitUntilReadyArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeInstance) WaitUntilReadyArgs() []FakeInstanceWaitUntilReadyArgs {
+	fake.waitUntilReadyMutex.RLock()
+	defer fake.waitUntilReadyMutex.RUnlock()
+	args := make([]FakeInstanceWaitUntilReadyArgs, len(fake.waitUntilReadyArgsForCall))
+	copy(args, fake.waitUntilReadyArgsForCall)
+	return args
 }
 
 func (fake *FakeInstance) WaitUntilReadyReturns(result1 error) {
@@ -679,9 +718,18 @@ func (fake *FakeInstance) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeInstance) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeInstance) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

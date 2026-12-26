@@ -10,17 +10,10 @@ import (
 )
 
 type FakeJobListRenderer struct {
-	RenderStub        func([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string) (templatescompiler.RenderedJobList, error)
+	RenderStub        func([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string, bool) (templatescompiler.RenderedJobList, error)
 	renderMutex       sync.RWMutex
-	renderArgsForCall []struct {
-		arg1 []job.Job
-		arg2 map[string]*property.Map
-		arg3 property.Map
-		arg4 property.Map
-		arg5 string
-		arg6 string
-	}
-	renderReturns struct {
+	renderArgsForCall []FakeJobListRendererRenderArgs
+	renderReturns     struct {
 		result1 templatescompiler.RenderedJobList
 		result2 error
 	}
@@ -29,10 +22,22 @@ type FakeJobListRenderer struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeJobListRenderer) Render(arg1 []job.Job, arg2 map[string]*property.Map, arg3 property.Map, arg4 property.Map, arg5 string, arg6 string) (templatescompiler.RenderedJobList, error) {
+// FakeJobListRendererRenderArgs holds the arguments of one call to Render.
+type FakeJobListRendererRenderArgs struct {
+	Arg1 []job.Job
+	Arg2 map[string]*property.Map
+	Arg3 property.Map
+	Arg4 property.Map
+	Arg5 string
+	Arg6 string
+	Arg7 bool
+}
+
+func (fake *FakeJobListRenderer) Render(arg1 []job.Job, arg2 map[string]*property.Map, arg3 property.Map, arg4 property.Map, arg5 string, arg6 string, arg7 bool) (templatescompiler.RenderedJobList, error) {
 	var arg1Copy []job.Job
 	if arg1 != nil {
 		arg1Copy = make([]job.Job, len(arg1))
@@ -40,20 +45,13 @@ func (fake *FakeJobListRenderer) Render(arg1 []job.Job, arg2 map[string]*propert
 	}
 	fake.renderMutex.Lock()
 	ret, specificReturn := fake.renderReturnsOnCall[len(fake.renderArgsForCall)]
-	fake.renderArgsForCall = append(fake.renderArgsForCall, struct {
-		arg1 []job.Job
-		arg2 map[string]*property.Map
-		arg3 property.Map
-		arg4 property.Map
-		arg5 string
-		arg6 string
-	}{arg1Copy, arg2, arg3, arg4, arg5, arg6})
+	fake.renderArgsForCall = append(fake.renderArgsForCall, FakeJobListRendererRenderArgs{arg1Copy, arg2, arg3, arg4, arg5, arg6, arg7})
 	stub := fake.RenderStub
 	fakeReturns := fake.renderReturns
-	fake.recordInvocation("Render", []interface{}{arg1Copy, arg2, arg3, arg4, arg5, arg6})
+	fake.recordInvocation("Render", []interface{}{arg1Copy, arg2, arg3, arg4, arg5, arg6, arg7})
 	fake.renderMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4, arg5, arg6)
+		return stub(arg1, arg2, arg3, arg4, arg5, arg6, arg7)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -67,17 +65,25 @@ func (fake *FakeJobListRenderer) RenderCallCount() int {
 	return len(fake.renderArgsForCall)
 }
 
-func (fake *FakeJobListRenderer) RenderCalls(stub func([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string) (templatescompiler.RenderedJobList, error)) {
+func (fake *FakeJobListRenderer) RenderCalls(stub func([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string, bool) (templatescompiler.RenderedJobList, error)) {
 	fake.renderMutex.Lock()
 	defer fake.renderMutex.Unlock()
 	fake.RenderStub = stub
 }
 
-func (fake *FakeJobListRenderer) RenderArgsForCall(i int) ([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string) {
+func (fake *FakeJobListRenderer) RenderArgsForCall(i int) ([]job.Job, map[string]*property.Map, property.Map, property.Map, string, string, bool) {
 	fake.renderMutex.RLock()
 	defer fake.renderMutex.RUnlock()
 	argsForCall := fake.renderArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5, argsForCall.arg6
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4, argsForCall.Arg5, argsForCall.Arg6, argsForCall.Arg7
+}
+
+func (fake *FakeJobListRenderer) RenderArgs() []FakeJobListRendererRenderArgs {
+	fake.renderMutex.RLock()
+	defer fake.renderMutex.RUnlock()
+	args := make([]FakeJobListRendererRenderArgs, len(fake.renderArgsForCall))
+	copy(args, fake.renderArgsForCall)
+	return args
 }
 
 func (fake *FakeJobListRenderer) RenderReturns(result1 templatescompiler.RenderedJobList, result2 error) {
@@ -116,9 +122,18 @@ func (fake *FakeJobListRenderer) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeJobListRenderer) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeJobListRenderer) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

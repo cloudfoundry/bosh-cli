@@ -18,6 +18,7 @@ type JobListRenderer interface {
 		globalProperties biproperty.Map,
 		deploymentName string,
 		address string,
+		systemdJobsSupported bool,
 	) (RenderedJobList, error)
 }
 
@@ -45,13 +46,14 @@ func (r *jobListRenderer) Render(
 	globalProperties biproperty.Map,
 	deploymentName string,
 	address string,
+	systemdJobsSupported bool,
 ) (RenderedJobList, error) {
 	r.logger.Debug(r.logTag, "Rendering job list: deploymentName='%s' jobProperties=%#v globalProperties=%#v", deploymentName, jobProperties, globalProperties)
 	renderedJobList := NewRenderedJobList()
 
 	// render all the jobs' templates
 	for _, releaseJob := range releaseJobs {
-		renderedJob, err := r.jobRenderer.Render(releaseJob, releaseJobProperties[releaseJob.Name()], jobProperties, globalProperties, deploymentName, address)
+		renderedJob, err := r.jobRenderer.Render(releaseJob, releaseJobProperties[releaseJob.Name()], jobProperties, globalProperties, deploymentName, address, systemdJobsSupported)
 		if err != nil {
 			defer renderedJobList.DeleteSilently()
 			return renderedJobList, bosherr.WrapErrorf(err, "Rendering templates for job '%s/%s'", releaseJob.Name(), releaseJob.Fingerprint())

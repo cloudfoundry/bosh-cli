@@ -59,9 +59,19 @@ func (r ArchiveReaderImpl) Read(ref boshman.JobRef, path string) (*Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := validateSupervisor(extractPath, manifest, r.fs); err != nil {
+		if cleanupErr := job.CleanUp(); cleanupErr != nil {
+			return nil, bosherr.WrapErrorf(err, "Cleaning up extracted job directory: %s", cleanupErr)
+		}
+		return nil, err
+	}
 
 	job.Templates = manifest.Templates
 	job.PackageNames = manifest.Packages
+	job.SchemaVersion = manifest.SchemaVersion
+	job.HasSchemaVersion = manifest.HasSchemaVersion
+	job.Supervisor = manifest.Supervisor
+	job.StartsAfter = manifest.StartsAfter
 
 	properties := make(map[string]PropertyDefinition, len(manifest.Properties))
 

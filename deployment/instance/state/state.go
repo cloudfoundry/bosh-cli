@@ -26,8 +26,11 @@ type NetworkRef struct {
 // JobRef is a reference to a rendered job.
 // Individual JobRefs do not have Archives because they are aggregated in RenderedJobListArchive.
 type JobRef struct {
-	Name    string
-	Version string
+	Name          string
+	Version       string
+	Supervisor    string
+	SchemaVersion string
+	StartsAfter   []string
 }
 
 // PackageRef is a reference to a compiled package,

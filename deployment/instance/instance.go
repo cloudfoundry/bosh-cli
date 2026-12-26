@@ -27,7 +27,7 @@ type Instance interface {
 	Disks() ([]bidisk.Disk, error)
 	WaitUntilReady(biui.Stage) error
 	UpdateDisks(bideplmanifest.Manifest, biui.Stage) ([]bidisk.Disk, error)
-	UpdateJobs(bideplmanifest.Manifest, biui.Stage) error
+	UpdateJobs(bideplmanifest.Manifest, biui.Stage, bool) error
 	Delete(
 		pingTimeout time.Duration,
 		pingDelay time.Duration,
@@ -125,6 +125,7 @@ func (i *instance) UpdateDisks(deploymentManifest bideplmanifest.Manifest, stage
 func (i *instance) UpdateJobs(
 	deploymentManifest bideplmanifest.Manifest,
 	stage biui.Stage,
+	systemdJobsSupported bool,
 ) error {
 	initialAgentState, err := i.stateBuilder.BuildInitialState(i.jobName, i.id, deploymentManifest)
 	if err != nil {
@@ -143,7 +144,7 @@ func (i *instance) UpdateJobs(
 		return bosherr.WrapErrorf(err, "Getting state for instance '%s/%d'", i.jobName, i.id)
 	}
 
-	newAgentState, err := i.stateBuilder.Build(i.jobName, i.id, deploymentManifest, stage, resolvedAgentState)
+	newAgentState, err := i.stateBuilder.Build(i.jobName, i.id, deploymentManifest, stage, resolvedAgentState, systemdJobsSupported)
 	if err != nil {
 		return bosherr.WrapErrorf(err, "Building state for instance '%s/%d'", i.jobName, i.id)
 	}

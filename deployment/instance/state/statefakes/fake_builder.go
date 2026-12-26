@@ -11,16 +11,10 @@ import (
 )
 
 type FakeBuilder struct {
-	BuildStub        func(string, int, manifest.Manifest, ui.Stage, agentclient.AgentState) (state.State, error)
+	BuildStub        func(string, int, manifest.Manifest, ui.Stage, agentclient.AgentState, bool) (state.State, error)
 	buildMutex       sync.RWMutex
-	buildArgsForCall []struct {
-		arg1 string
-		arg2 int
-		arg3 manifest.Manifest
-		arg4 ui.Stage
-		arg5 agentclient.AgentState
-	}
-	buildReturns struct {
+	buildArgsForCall []FakeBuilderBuildArgs
+	buildReturns     struct {
 		result1 state.State
 		result2 error
 	}
@@ -30,12 +24,8 @@ type FakeBuilder struct {
 	}
 	BuildInitialStateStub        func(string, int, manifest.Manifest) (state.State, error)
 	buildInitialStateMutex       sync.RWMutex
-	buildInitialStateArgsForCall []struct {
-		arg1 string
-		arg2 int
-		arg3 manifest.Manifest
-	}
-	buildInitialStateReturns struct {
+	buildInitialStateArgsForCall []FakeBuilderBuildInitialStateArgs
+	buildInitialStateReturns     struct {
 		result1 state.State
 		result2 error
 	}
@@ -44,25 +34,37 @@ type FakeBuilder struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
 }
 
-func (fake *FakeBuilder) Build(arg1 string, arg2 int, arg3 manifest.Manifest, arg4 ui.Stage, arg5 agentclient.AgentState) (state.State, error) {
+// FakeBuilderBuildArgs holds the arguments of one call to Build.
+type FakeBuilderBuildArgs struct {
+	Arg1 string
+	Arg2 int
+	Arg3 manifest.Manifest
+	Arg4 ui.Stage
+	Arg5 agentclient.AgentState
+	Arg6 bool
+}
+
+// FakeBuilderBuildInitialStateArgs holds the arguments of one call to BuildInitialState.
+type FakeBuilderBuildInitialStateArgs struct {
+	Arg1 string
+	Arg2 int
+	Arg3 manifest.Manifest
+}
+
+func (fake *FakeBuilder) Build(arg1 string, arg2 int, arg3 manifest.Manifest, arg4 ui.Stage, arg5 agentclient.AgentState, arg6 bool) (state.State, error) {
 	fake.buildMutex.Lock()
 	ret, specificReturn := fake.buildReturnsOnCall[len(fake.buildArgsForCall)]
-	fake.buildArgsForCall = append(fake.buildArgsForCall, struct {
-		arg1 string
-		arg2 int
-		arg3 manifest.Manifest
-		arg4 ui.Stage
-		arg5 agentclient.AgentState
-	}{arg1, arg2, arg3, arg4, arg5})
+	fake.buildArgsForCall = append(fake.buildArgsForCall, FakeBuilderBuildArgs{arg1, arg2, arg3, arg4, arg5, arg6})
 	stub := fake.BuildStub
 	fakeReturns := fake.buildReturns
-	fake.recordInvocation("Build", []interface{}{arg1, arg2, arg3, arg4, arg5})
+	fake.recordInvocation("Build", []interface{}{arg1, arg2, arg3, arg4, arg5, arg6})
 	fake.buildMutex.Unlock()
 	if stub != nil {
-		return stub(arg1, arg2, arg3, arg4, arg5)
+		return stub(arg1, arg2, arg3, arg4, arg5, arg6)
 	}
 	if specificReturn {
 		return ret.result1, ret.result2
@@ -76,17 +78,25 @@ func (fake *FakeBuilder) BuildCallCount() int {
 	return len(fake.buildArgsForCall)
 }
 
-func (fake *FakeBuilder) BuildCalls(stub func(string, int, manifest.Manifest, ui.Stage, agentclient.AgentState) (state.State, error)) {
+func (fake *FakeBuilder) BuildCalls(stub func(string, int, manifest.Manifest, ui.Stage, agentclient.AgentState, bool) (state.State, error)) {
 	fake.buildMutex.Lock()
 	defer fake.buildMutex.Unlock()
 	fake.BuildStub = stub
 }
 
-func (fake *FakeBuilder) BuildArgsForCall(i int) (string, int, manifest.Manifest, ui.Stage, agentclient.AgentState) {
+func (fake *FakeBuilder) BuildArgsForCall(i int) (string, int, manifest.Manifest, ui.Stage, agentclient.AgentState, bool) {
 	fake.buildMutex.RLock()
 	defer fake.buildMutex.RUnlock()
 	argsForCall := fake.buildArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4, argsForCall.arg5
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4, argsForCall.Arg5, argsForCall.Arg6
+}
+
+func (fake *FakeBuilder) BuildArgs() []FakeBuilderBuildArgs {
+	fake.buildMutex.RLock()
+	defer fake.buildMutex.RUnlock()
+	args := make([]FakeBuilderBuildArgs, len(fake.buildArgsForCall))
+	copy(args, fake.buildArgsForCall)
+	return args
 }
 
 func (fake *FakeBuilder) BuildReturns(result1 state.State, result2 error) {
@@ -118,11 +128,7 @@ func (fake *FakeBuilder) BuildReturnsOnCall(i int, result1 state.State, result2 
 func (fake *FakeBuilder) BuildInitialState(arg1 string, arg2 int, arg3 manifest.Manifest) (state.State, error) {
 	fake.buildInitialStateMutex.Lock()
 	ret, specificReturn := fake.buildInitialStateReturnsOnCall[len(fake.buildInitialStateArgsForCall)]
-	fake.buildInitialStateArgsForCall = append(fake.buildInitialStateArgsForCall, struct {
-		arg1 string
-		arg2 int
-		arg3 manifest.Manifest
-	}{arg1, arg2, arg3})
+	fake.buildInitialStateArgsForCall = append(fake.buildInitialStateArgsForCall, FakeBuilderBuildInitialStateArgs{arg1, arg2, arg3})
 	stub := fake.BuildInitialStateStub
 	fakeReturns := fake.buildInitialStateReturns
 	fake.recordInvocation("BuildInitialState", []interface{}{arg1, arg2, arg3})
@@ -152,7 +158,15 @@ func (fake *FakeBuilder) BuildInitialStateArgsForCall(i int) (string, int, manif
 	fake.buildInitialStateMutex.RLock()
 	defer fake.buildInitialStateMutex.RUnlock()
 	argsForCall := fake.buildInitialStateArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeBuilder) BuildInitialStateArgs() []FakeBuilderBuildInitialStateArgs {
+	fake.buildInitialStateMutex.RLock()
+	defer fake.buildInitialStateMutex.RUnlock()
+	args := make([]FakeBuilderBuildInitialStateArgs, len(fake.buildInitialStateArgsForCall))
+	copy(args, fake.buildInitialStateArgsForCall)
+	return args
 }
 
 func (fake *FakeBuilder) BuildInitialStateReturns(result1 state.State, result2 error) {
@@ -191,9 +205,18 @@ func (fake *FakeBuilder) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeBuilder) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeBuilder) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

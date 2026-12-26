@@ -28,6 +28,7 @@ var _ = Describe("JobEvaluationContext", func() {
 		erbRenderer             erbrenderer.ERBRenderer
 		jobEvaluationContext    erbrenderer.TemplateEvaluationContext
 		uuidGen                 *fakeuuid.FakeGenerator
+		systemdJobsSupported    bool
 	)
 
 	BeforeEach(func() {
@@ -46,6 +47,7 @@ var _ = Describe("JobEvaluationContext", func() {
 		instanceGroupProperties = biproperty.Map{}
 
 		uuidGen = fakeuuid.NewFakeGenerator()
+		systemdJobsSupported = false
 		jobProperties = nil
 	})
 
@@ -59,6 +61,7 @@ var _ = Describe("JobEvaluationContext", func() {
 			deploymentProperties,
 			"fake-deployment-name",
 			"1.2.3.4",
+			systemdJobsSupported,
 			uuidGen,
 			logger,
 		)
@@ -101,6 +104,51 @@ var _ = Describe("JobEvaluationContext", func() {
 		generatedContext := act()
 		Expect(generatedContext.Bootstrap).To(Equal(true))
 	})
+	Describe("supervisor", func() {
+		DescribeTable("exposes the supervisor in effect to templates",
+			func(declared string, stemcellSupportsSystemdJobs bool, expected string) {
+				releaseJob.Supervisor = declared
+				jobEvaluationContext = NewJobEvaluationContext(*releaseJob, jobProperties, instanceGroupProperties, deploymentProperties, "fake-deployment-name", "1.2.3.4", stemcellSupportsSystemdJobs, uuidGen, boshlog.NewLogger(boshlog.LevelNone))
+
+				Expect(act().Supervisor).To(Equal(expected))
+			},
+			Entry("v1 job without a declared supervisor", "", true, "monit"),
+			Entry("monit job on a stemcell with systemd jobs", "monit", true, "monit"),
+			Entry("monit job on a stemcell without systemd jobs", "monit", false, "monit"),
+			Entry("none job on a stemcell with systemd jobs", "none", true, "none"),
+			Entry("none job on a stemcell without systemd jobs", "none", false, "none"),
+			Entry("bpm job on a stemcell with systemd jobs", "bpm", true, "bpm"),
+			Entry("dual-format bpm job on a stemcell without systemd jobs falls back to monit", "bpm", false, "monit"),
+		)
+
+		It("is readable from an ERB template as spec.supervisor", func() {
+			releaseJob.Supervisor = "bpm"
+			systemdJobsSupported = true
+
+			logger := boshlog.NewLogger(boshlog.LevelNone)
+			fs := boshsys.NewOsFileSystem(logger)
+			erbRenderer = erbrenderer.NewERBRenderer(fs, boshsys.NewExecCmdRunner(logger), logger)
+
+			srcFile, err := os.CreateTemp("", "supervisor.txt.erb")
+			Expect(err).ToNot(HaveOccurred())
+			defer os.Remove(srcFile.Name()) //nolint:errcheck
+			_, err = srcFile.WriteString("<%= spec.supervisor %>")
+			Expect(err).ToNot(HaveOccurred())
+
+			destFile, err := fs.TempFile("dest.txt")
+			Expect(err).ToNot(HaveOccurred())
+			Expect(destFile.Close()).To(Succeed())
+			defer os.Remove(destFile.Name()) //nolint:errcheck
+
+			ctx := NewJobEvaluationContext(*releaseJob, jobProperties, instanceGroupProperties, deploymentProperties, "fake-deployment-name", "1.2.3.4", systemdJobsSupported, uuidGen, logger)
+			Expect(erbRenderer.Render(srcFile.Name(), destFile.Name(), ctx)).To(Succeed())
+
+			contents, err := os.ReadFile(destFile.Name())
+			Expect(err).ToNot(HaveOccurred())
+			Expect(string(contents)).To(Equal("bpm"))
+		})
+	})
+
 	Context("when the UUID generator raise an error", func() {
 		It("it raises an error", func() {
 			uuidGen.GenerateError = errors.Error("boom")
@@ -137,6 +185,7 @@ var _ = Describe("JobEvaluationContext", func() {
 			deploymentProperties,
 			"fake-deployment-name",
 			"1.2.3.4",
+			systemdJobsSupported,
 			uuidGen,
 			logger,
 		)

@@ -19,6 +19,7 @@ type jobEvaluationContext struct {
 	globalProperties     biproperty.Map
 	deploymentName       string
 	address              string
+	systemdJobsSupported bool
 	uuidGen              boshuuid.Generator
 	logger               boshlog.Logger
 	logTag               string
@@ -34,6 +35,7 @@ type RootContext struct {
 	JobContext jobContext `json:"job"`
 	Deployment string     `json:"deployment"`
 	Address    string     `json:"address,omitempty"`
+	Supervisor string     `json:"supervisor"`
 
 	// Usually is accessed with <%= spec.networks.default.ip %>
 	NetworkContexts map[string]networkContext `json:"networks"`
@@ -62,6 +64,7 @@ func NewJobEvaluationContext(
 	globalProperties biproperty.Map,
 	deploymentName string,
 	address string,
+	systemdJobsSupported bool,
 	uuidGen boshuuid.Generator,
 	logger boshlog.Logger,
 ) bierbrenderer.TemplateEvaluationContext {
@@ -72,6 +75,7 @@ func NewJobEvaluationContext(
 		globalProperties:     globalProperties,
 		deploymentName:       deploymentName,
 		address:              address,
+		systemdJobsSupported: systemdJobsSupported,
 		uuidGen:              uuidGen,
 		logTag:               "jobEvaluationContext",
 		logger:               logger,
@@ -88,6 +92,7 @@ func (ec jobEvaluationContext) MarshalJSON() ([]byte, error) {
 		Bootstrap:         true,
 		JobContext:        jobContext{Name: ec.releaseJob.Name()},
 		Deployment:        ec.deploymentName,
+		Supervisor:        ec.supervisor(),
 		NetworkContexts:   ec.buildNetworkContexts(),
 		GlobalProperties:  ec.globalProperties,
 		ClusterProperties: ec.jobProperties,
@@ -112,6 +117,20 @@ func (ec jobEvaluationContext) MarshalJSON() ([]byte, error) {
 	}
 
 	return jsonBytes, nil
+}
+
+// supervisor is the supervisor in effect for the job: a bpm job falls back to monit
+// when the stemcell does not support systemd-supervised jobs.
+func (ec jobEvaluationContext) supervisor() string {
+	switch ec.releaseJob.Supervisor {
+	case "none":
+		return "none"
+	case "bpm":
+		if ec.systemdJobsSupported {
+			return "bpm"
+		}
+	}
+	return "monit"
 }
 
 func (ec jobEvaluationContext) propertyDefaults(properties map[string]bireljob.PropertyDefinition) biproperty.Map {

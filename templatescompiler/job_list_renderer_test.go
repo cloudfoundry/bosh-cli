@@ -74,7 +74,7 @@ var _ = Describe("JobListRenderer", func() {
 
 	Describe("Render", func() {
 		It("returns a new RenderedJobList with all the RenderedJobs", func() {
-			renderedJobList, err := jobListRenderer.Render(releaseJobs, releaseJobProperties, jobProperties, globalProperties, deploymentName, address)
+			renderedJobList, err := jobListRenderer.Render(releaseJobs, releaseJobProperties, jobProperties, globalProperties, deploymentName, address, true)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(renderedJobList.All()).To(Equal([]RenderedJob{
 				renderedJobs[0],
@@ -83,21 +83,23 @@ var _ = Describe("JobListRenderer", func() {
 
 			Expect(mockJobRenderer.RenderCallCount()).To(Equal(2))
 
-			actualJob0, actualProps0, actualJobProperties0, actualGlobalProperties0, actualDeploymentName0, actualAddress0 := mockJobRenderer.RenderArgsForCall(0)
+			actualJob0, actualProps0, actualJobProperties0, actualGlobalProperties0, actualDeploymentName0, actualAddress0, actualSystemdJobsSupported0 := mockJobRenderer.RenderArgsForCall(0)
 			Expect(actualJob0).To(Equal(releaseJobs[0]))
 			Expect(actualProps0).To(Equal(releaseJobProperties[releaseJobs[0].Name()]))
 			Expect(actualJobProperties0).To(Equal(jobProperties))
 			Expect(actualGlobalProperties0).To(Equal(globalProperties))
 			Expect(actualDeploymentName0).To(Equal(deploymentName))
 			Expect(actualAddress0).To(Equal(address))
+			Expect(actualSystemdJobsSupported0).To(BeTrue())
 
-			actualJob1, actualProps1, actualJobProperties1, actualGlobalProperties1, actualDeploymentName1, actualAddress1 := mockJobRenderer.RenderArgsForCall(1)
+			actualJob1, actualProps1, actualJobProperties1, actualGlobalProperties1, actualDeploymentName1, actualAddress1, actualSystemdJobsSupported1 := mockJobRenderer.RenderArgsForCall(1)
 			Expect(actualJob1).To(Equal(releaseJobs[1]))
 			Expect(actualProps1).To(Equal(releaseJobProperties[releaseJobs[1].Name()]))
 			Expect(actualJobProperties1).To(Equal(jobProperties))
 			Expect(actualGlobalProperties1).To(Equal(globalProperties))
 			Expect(actualDeploymentName1).To(Equal(deploymentName))
 			Expect(actualAddress1).To(Equal(address))
+			Expect(actualSystemdJobsSupported1).To(BeTrue())
 		})
 
 		Context("when rendering a job fails", func() {
@@ -106,7 +108,7 @@ var _ = Describe("JobListRenderer", func() {
 			})
 
 			It("returns an error and cleans up any sucessfully rendered jobs", func() {
-				_, err := jobListRenderer.Render(releaseJobs, releaseJobProperties, jobProperties, globalProperties, deploymentName, address)
+				_, err := jobListRenderer.Render(releaseJobs, releaseJobProperties, jobProperties, globalProperties, deploymentName, address, true)
 				Expect(err).To(HaveOccurred())
 				Expect(err.Error()).To(ContainSubstring("fake-render-error"))
 				Expect(renderedJobs[0].DeleteSilentlyCallCount()).To(Equal(1))
